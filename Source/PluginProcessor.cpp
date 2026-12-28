@@ -50,12 +50,12 @@ bool PedalKickAudioProcessor::isBusesLayoutSupported(const BusesLayout& layouts)
 
 bool PedalKickAudioProcessor::transportHasStopped()
 {
-    const auto* playHead = getPlayHead();
-    if (playHead == nullptr)
+    const auto* audioPlayHead = getPlayHead();
+    if (audioPlayHead == nullptr)
         return false;
 
-    const auto position = playHead->getPosition();
-    if (! position.has_value())
+    const auto position = audioPlayHead->getPosition();
+    if (! position)
         return false;
 
     const auto isPlaying = position->getIsPlaying();
