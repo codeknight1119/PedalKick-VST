@@ -1,0 +1,44 @@
+name: Build Windows VST3
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Configure x64 Release build
+        run: cmake -S . -B build -A x64 -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build VST3
+        run: cmake --build build --config Release --target PedalKick_VST3 --parallel
+
+      - name: Verify and package VST3 bundle
+        shell: pwsh
+        run: |
+          $bundle = Get-ChildItem build -Directory -Filter "PedalKick.vst3" -Recurse | Select-Object -First 1
+          if ($null -eq $bundle) {
+            throw "PedalKick.vst3 bundle was not produced."
+          }
+          $binary = Join-Path $bundle.FullName "Contents/x86_64-win/PedalKick.vst3"
+          if (-not (Test-Path $binary -PathType Leaf)) {
+            throw "Expected Windows x64 VST3 binary was not found: $binary"
+          }
+          Compress-Archive -Path $bundle.FullName -DestinationPath "PedalKick-Windows-x64-VST3.zip" -Force
+
+      - name: Upload Windows VST3 ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: PedalKick-Windows-x64-VST3
+          path: PedalKick-Windows-x64-VST3.zip
+          if-no-files-found: error
+          retention-days: 30
